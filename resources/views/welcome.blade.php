@@ -43,16 +43,22 @@
             const agreement = document.getElementById('agreement');
             const submitButton = document.getElementById('submit-button');
             const formatRupiah = (value) => new Intl.NumberFormat('id-ID', { style:'currency', currency:'IDR', maximumFractionDigits:0 }).format(value);
+            const clampedQuantity = () => Math.min(Math.max(Math.trunc(Number(quantity.value)) || 1, 1), Number(quantity.max));
             const updateTotal = () => {
                 const price = Number(ticket.selectedOptions[0].dataset.price);
-                const amount = Math.min(Math.max(Number(quantity.value) || 1, 1), Number(quantity.max));
-                quantity.value = amount;
-                total.textContent = formatRupiah(price * amount);
+                total.textContent = formatRupiah(price * clampedQuantity());
+            };
+            // Only rewrite the field once the user leaves it, so typing "2" over "1" is not clamped to "12" -> 6 mid-typing.
+            const normalizeQuantity = () => {
+                quantity.value = clampedQuantity();
+                updateTotal();
             };
             ticket.addEventListener('change', updateTotal);
             quantity.addEventListener('input', updateTotal);
+            quantity.addEventListener('change', normalizeQuantity);
+            quantity.addEventListener('focus', () => quantity.select());
             agreement.addEventListener('change', () => { submitButton.disabled = ! agreement.checked; });
-            updateTotal();
+            normalizeQuantity();
 
             const applyRemaining = (remaining) => {
                 for (const [type, count] of Object.entries(remaining)) {
@@ -61,6 +67,9 @@
                     option.textContent = option.textContent.replace(/ \(Habis\)$/, '') + (count === 0 ? ' (Habis)' : '');
                 }
                 quantity.max = Math.max(Math.min({{ \App\Models\Registration::MAX_QUANTITY }}, remaining[ticket.value] ?? {{ \App\Models\Registration::MAX_QUANTITY }}), 1);
+                if (Number(quantity.value) > Number(quantity.max)) {
+                    quantity.value = quantity.max;
+                }
                 updateTotal();
             };
             window.addEventListener('ticket-stock', (event) => applyRemaining(event.detail));
