@@ -31,7 +31,7 @@ class RegistrationPaymentController extends Controller
      */
     public function store(Registration $registration): RedirectResponse
     {
-        DB::transaction(function () use ($registration): void {
+        $wasMarkedAsPaid = DB::transaction(function () use ($registration): bool {
             $wasMarkedAsPaid = Registration::query()
                 ->whereKey($registration->getKey())
                 ->where('status', Registration::STATUS_PENDING)
@@ -43,7 +43,13 @@ class RegistrationPaymentController extends Controller
             if ($wasMarkedAsPaid) {
                 Mail::send(new RegistrationEmail($registration->refresh()));
             }
+
+            return $wasMarkedAsPaid;
         });
+
+        if ($wasMarkedAsPaid) {
+            $registration->recordSaleInSupabase();
+        }
 
         return redirect(URL::signedRoute('registrations.payment.show', $registration));
     }

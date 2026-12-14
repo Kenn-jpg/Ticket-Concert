@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Mail\RegistrationEmail;
 use App\Models\Registration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -18,6 +20,19 @@ class RegistrationTest extends TestCase
         parent::setUp();
 
         Mail::fake();
+        Http::preventStrayRequests();
+    }
+
+    /**
+     * Point the application at a fake Supabase project.
+     */
+    private function configureSupabase(): void
+    {
+        config([
+            'services.supabase.url' => 'https://example.supabase.co',
+            'services.supabase.key' => 'public-key',
+            'services.supabase.secret_key' => 'secret-key',
+        ]);
     }
 
     /**
@@ -214,5 +229,67 @@ class RegistrationTest extends TestCase
         $mail->assertSeeInHtml('Rp3.000.000');
         $mail->assertSeeInHtml('Lunas');
         $mail->assertSeeInHtml(URL::signedRoute('registrations.payment.show', $registration));
+    }
+
+    public function test_registration_is_rejected_when_not_enough_tickets_are_left_today(): void
+    {
+        $this->configureSupabase();
+        Http::fake([
+            'example.supabase.co/rest/v1/ticket_sales*' => Http::response([
+                ['quantity' => Registration::DAILY_TICKET_QUOTAS['vip'] - 1],
+            ]),
+        ]);
+
+        $this->post(route('registrations.store'), $this->validPayload(['ticket' => 'vip', 'quantity' => 2]))
+            ->assertSessionHasErrors(['quantity' => 'Sisa tiket VIP hari ini tinggal 1.']);
+
+        $this->assertDatabaseCount('registrations', 0);
+        Http::assertSent(fn (Request $request): bool => $request['ticket_type'] === 'eq.vip'
+            && $request['sold_on'] === 'eq.'.now('Asia/Jakarta')->toDateString());
+    }
+
+    public function test_paying_records_the_sale_in_supabase_once(): void
+    {
+        $this->configureSupabase();
+        Http::fake(['example.supabase.co/rest/v1/ticket_sales' => Http::response(status: 201)]);
+        $registration = Registration::factory()->create(['ticket_type' => 'vip', 'quantity' => 2]);
+        $paymentUrl = URL::signedRoute('registrations.payment.store', $registration);
+
+        $this->post($paymentUrl);
+        $this->post($paymentUrl);
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->hasHeader('apikey', 'secret-key')
+            && $request->data() === [
+                'ticket_type' => 'vip',
+                'quantity' => 2,
+                'sold_on' => now('Asia/Jakarta')->toDateString(),
+            ]);
+    }
+
+    public function test_payment_still_succeeds_when_supabase_is_unreachable(): void
+    {
+        $this->configureSupabase();
+        Http::fake(['*' => Http::response(status: 500)]);
+        $registration = Registration::factory()->create();
+
+        $this->post(URL::signedRoute('registrations.payment.store', $registration))
+            ->assertRedirect(URL::signedRoute('registrations.payment.show', $registration));
+
+        $this->assertTrue($registration->refresh()->isPaid());
+    }
+
+    public function test_landing_page_shows_realtime_ticket_stock_only_when_supabase_is_configured(): void
+    {
+        $this->get(route('home'))->assertOk()->assertDontSee('Sisa tiket hari ini');
+
+        $this->configureSupabase();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Sisa tiket hari ini')
+            ->assertSee('public-key')
+            ->assertDontSee('secret-key');
     }
 }

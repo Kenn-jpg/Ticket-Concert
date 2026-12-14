@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
 
 #[Fillable(['name', 'email', 'phone', 'ticket_type', 'quantity', 'payment_method', 'total_price'])]
 class Registration extends Model
@@ -68,6 +70,79 @@ class Registration extends Model
      * Maximum number of tickets per registration.
      */
     public const MAX_QUANTITY = 6;
+
+    /**
+     * Number of tickets that can be sold per day, keyed by ticket type.
+     *
+     * @var array<string, int>
+     */
+    public const DAILY_TICKET_QUOTAS = [
+        'regular' => 100,
+        'premium' => 50,
+        'vip' => 20,
+    ];
+
+    /**
+     * Determine whether ticket sales are tracked in Supabase.
+     */
+    public static function tracksSalesInSupabase(): bool
+    {
+        return filled(config('services.supabase.url')) && filled(config('services.supabase.secret_key'));
+    }
+
+    /**
+     * Get the number of tickets of a type that can still be bought today.
+     *
+     * When Supabase cannot be reached, the full quota is returned so that
+     * registrations keep working.
+     */
+    public static function remainingTicketsToday(string $ticketType): int
+    {
+        $quota = self::DAILY_TICKET_QUOTAS[$ticketType] ?? 0;
+
+        if (! self::tracksSalesInSupabase()) {
+            return $quota;
+        }
+
+        $sold = rescue(fn (): int => (int) self::supabase()
+            ->get('ticket_sales', [
+                'select' => 'quantity',
+                'ticket_type' => "eq.{$ticketType}",
+                'sold_on' => 'eq.'.now('Asia/Jakarta')->toDateString(),
+            ])
+            ->throw()
+            ->collect()
+            ->sum('quantity'), 0);
+
+        return max($quota - $sold, 0);
+    }
+
+    /**
+     * Record the paid tickets in Supabase so every open landing page updates in realtime.
+     */
+    public function recordSaleInSupabase(): void
+    {
+        if (! self::tracksSalesInSupabase()) {
+            return;
+        }
+
+        rescue(fn () => self::supabase()->post('ticket_sales', [
+            'ticket_type' => $this->ticket_type,
+            'quantity' => $this->quantity,
+            'sold_on' => now('Asia/Jakarta')->toDateString(),
+        ])->throw());
+    }
+
+    /**
+     * Get an HTTP client for the Supabase REST API, authenticated with the secret key.
+     */
+    private static function supabase(): PendingRequest
+    {
+        return Http::baseUrl(rtrim(config('services.supabase.url'), '/').'/rest/v1')
+            ->withHeaders(['apikey' => config('services.supabase.secret_key')])
+            ->acceptJson()
+            ->timeout(5);
+    }
 
     /**
      * Get the attributes that should be cast.

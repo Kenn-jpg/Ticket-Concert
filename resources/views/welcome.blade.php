@@ -9,6 +9,19 @@
                 <div><span>Lokasi</span><span>Jiexpo Kemayoran, Jakarta</span></div>
                 <div><span>Pintu dibuka</span><span>18.00 WIB</span></div>
             </div>
+            @if ($realtime)
+                <div class="stock" aria-live="polite">
+                    <div class="stock-heading"><span>Sisa tiket hari ini</span><span class="live" id="live-status">Menghubungkan</span></div>
+                    @foreach ($realtime['quotas'] as $type => $quota)
+                        <div class="stock-row" data-type="{{ $type }}">
+                            <div class="stock-line"><span>{{ $realtime['labels'][$type] }}</span><span><strong data-remaining>-</strong> / {{ $quota }}</span></div>
+                            <div class="stock-bar"><span data-bar></span></div>
+                        </div>
+                    @endforeach
+                    <p class="feed-title">Pembelian terbaru</p>
+                    <ul class="feed" id="sales-feed"><li class="feed-empty">Belum ada pembelian hari ini.</li></ul>
+                </div>
+            @endif
         </section>
         <section class="form-card" aria-labelledby="form-title">
             <div class="form-heading"><h2 id="form-title">Amankan tiketmu</h2><span class="step">01 / 02</span></div>
@@ -43,7 +56,7 @@
             const formatRupiah = (value) => new Intl.NumberFormat('id-ID', { style:'currency', currency:'IDR', maximumFractionDigits:0 }).format(value);
             const updateTotal = () => {
                 const price = Number(ticket.selectedOptions[0].dataset.price);
-                const amount = Math.min(Math.max(Number(quantity.value) || 1, 1), 6);
+                const amount = Math.min(Math.max(Number(quantity.value) || 1, 1), Number(quantity.max));
                 quantity.value = amount;
                 total.textContent = formatRupiah(price * amount);
             };
@@ -52,5 +65,79 @@
             agreement.addEventListener('change', () => { submitButton.disabled = ! agreement.checked; });
             updateTotal();
         </script>
+        @if ($realtime)
+            <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+            <script>
+                (() => {
+                    const config = @json($realtime);
+                    const client = window.supabase.createClient(config.url, config.key);
+                    const sold = Object.fromEntries(Object.keys(config.quotas).map((type) => [type, 0]));
+                    const feed = document.getElementById('sales-feed');
+                    const liveStatus = document.getElementById('live-status');
+                    const timeFormat = new Intl.DateTimeFormat('id-ID', { hour:'2-digit', minute:'2-digit', timeZone:'Asia/Jakarta' });
+
+                    const render = (changedType = null) => {
+                        for (const [type, quota] of Object.entries(config.quotas)) {
+                            const remaining = Math.max(quota - sold[type], 0);
+                            const row = document.querySelector(`.stock-row[data-type="${type}"]`);
+                            const option = ticket.querySelector(`option[value="${type}"]`);
+                            row.querySelector('[data-remaining]').textContent = remaining;
+                            row.querySelector('[data-bar]').style.width = `${remaining / quota * 100}%`;
+                            row.classList.toggle('sold-out', remaining === 0);
+                            option.disabled = remaining === 0;
+                            option.textContent = option.textContent.replace(/ \(Habis\)$/, '') + (remaining === 0 ? ' (Habis)' : '');
+                            if (type === ticket.value) {
+                                quantity.max = Math.max(Math.min({{ \App\Models\Registration::MAX_QUANTITY }}, remaining), 1);
+                            }
+                            if (type === changedType) {
+                                row.classList.remove('flash');
+                                void row.offsetWidth;
+                                row.classList.add('flash');
+                            }
+                        }
+                        updateTotal();
+                    };
+
+                    const addToFeed = (sale) => {
+                        feed.querySelector('.feed-empty')?.remove();
+                        const item = document.createElement('li');
+                        item.textContent = `${sale.quantity} tiket ${config.labels[sale.ticket_type]} terjual · ${timeFormat.format(new Date(sale.created_at))}`;
+                        feed.prepend(item);
+                        while (feed.children.length > 4) {
+                            feed.lastElementChild.remove();
+                        }
+                    };
+
+                    ticket.addEventListener('change', () => render());
+
+                    client.from('ticket_sales')
+                        .select('ticket_type, quantity, created_at')
+                        .eq('sold_on', config.today)
+                        .order('created_at')
+                        .then(({ data, error }) => {
+                            if (error) {
+                                console.error('Gagal memuat sisa tiket:', error);
+                                return;
+                            }
+                            data.forEach((sale) => {
+                                sold[sale.ticket_type] += sale.quantity;
+                                addToFeed(sale);
+                            });
+                            render();
+                        });
+
+                    client.channel('realtime-ticket-sales')
+                        .on('postgres_changes', { event:'INSERT', schema:'public', table:'ticket_sales', filter:`sold_on=eq.${config.today}` }, ({ new: sale }) => {
+                            sold[sale.ticket_type] += sale.quantity;
+                            addToFeed(sale);
+                            render(sale.ticket_type);
+                        })
+                        .subscribe((status) => {
+                            liveStatus.textContent = status === 'SUBSCRIBED' ? 'Live' : 'Offline';
+                            liveStatus.classList.toggle('on', status === 'SUBSCRIBED');
+                        });
+                })();
+            </script>
+        @endif
     </x-slot:scripts>
 </x-layouts.event>

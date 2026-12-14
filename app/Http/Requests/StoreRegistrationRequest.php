@@ -6,6 +6,7 @@ use App\Models\Registration;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreRegistrationRequest extends FormRequest
 {
@@ -32,6 +33,31 @@ class StoreRegistrationRequest extends FormRequest
             'quantity' => ['required', 'integer', 'min:1', 'max:'.Registration::MAX_QUANTITY],
             'payment' => ['required', Rule::in(Registration::PAYMENT_METHODS)],
             'agreement' => ['accepted'],
+        ];
+    }
+
+    /**
+     * Get the "after" validation callables for the request.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $ticketType = $this->input('ticket');
+                $remaining = Registration::remainingTicketsToday($ticketType);
+
+                if ((int) $this->input('quantity') > $remaining) {
+                    $validator->errors()->add('quantity', $remaining === 0
+                        ? 'Tiket '.Registration::TICKET_LABELS[$ticketType].' untuk hari ini sudah habis.'
+                        : 'Sisa tiket '.Registration::TICKET_LABELS[$ticketType]." hari ini tinggal {$remaining}.");
+                }
+            },
         ];
     }
 

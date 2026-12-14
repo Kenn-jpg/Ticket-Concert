@@ -61,6 +61,20 @@
         .pay-code { margin:0; color:var(--ink); font:600 clamp(20px,3vw,26px) 'Courier New', monospace; letter-spacing:.06em; }
         .pay-help { margin:14px 0 0; color:var(--muted); font:13px/1.6 Arial, sans-serif; }
         .qr { display:block; width:176px; height:176px; margin:0 auto; }
+        .stock { max-width:390px; margin-top:34px; border-top:1px solid var(--line); padding-top:20px; font:13px/1.5 Arial, sans-serif; }
+        .stock-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-weight:bold; }
+        .live { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+        .live:before { width:8px; height:8px; border-radius:50%; background:#b9c0b6; content:''; }
+        .live.on { color:var(--green); } .live.on:before { background:var(--orange); animation:pulse 1.4s infinite; }
+        .stock-row { margin-bottom:12px; } .stock-line { display:flex; justify-content:space-between; } .stock-line span:first-child { color:var(--muted); }
+        .stock-bar { height:6px; margin-top:6px; background:var(--line); } .stock-bar span { display:block; width:100%; height:100%; background:var(--green); transition:width .6s ease; }
+        .stock-row.sold-out .stock-line strong { color:var(--orange); }
+        .stock-row.flash .stock-bar span { animation:flash 1.2s; }
+        .feed-title { margin:20px 0 8px; font-weight:bold; }
+        .feed { margin:0; padding:0; list-style:none; color:var(--muted); } .feed li { padding:6px 0; border-bottom:1px dashed var(--line); } .feed li:first-child:not(.feed-empty) { color:var(--ink); }
+        @keyframes pulse { 50% { opacity:.3; } }
+        @keyframes flash { 0%, 60% { background:var(--orange); } }
+        @media (prefers-reduced-motion: reduce) { .live.on:before, .stock-row.flash .stock-bar span { animation:none; } .stock-bar span { transition:none; } }
         .simulation { margin:16px 0 22px; color:var(--muted); font:12px/1.5 Arial, sans-serif; text-align:center; }
     </style>
 </head>
