@@ -9,7 +9,7 @@ jobs:
     name: Run Tests & Build Assets
     runs-on: ubuntu-latest
     permissions:
-      contents: write # Required so the job can push the built assets back to main
+      contents: read
 
     services:
       mysql:
@@ -66,22 +66,11 @@ jobs:
         DB_USERNAME: root
         DB_PASSWORD: ""
 
-    # Compile frontend production assets (Vite) so they are ready for deployment
+    # Compile frontend production assets (Vite) to make sure the build still works
     - name: Install NPM Dependencies & Build Assets
       run: |
         npm install
         npm run build
-
-    # Optional: Push compiled production assets back to Git if your deployment relies on Git integration
-    - name: Commit Built Assets (If required by your hosting Git sync)
-      run: |
-        git config --global user.name "github-actions[bot]"
-        git config --global user.email "41898583+github-actions[bot]@users.noreply.github.com"
-        git add public/build -f
-        git diff-index --quiet HEAD || git commit -m "chore: build production assets [skip ci]"
-        git push origin main
-      env:
-        GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
 
   deploy:
     name: Deploy to Live Hosting

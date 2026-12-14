@@ -16,6 +16,7 @@
                 <div><span>Lokasi</span><span>Jiexpo Kemayoran, Jakarta</span></div>
                 <div><span>Pintu dibuka</span><span>18.00 WIB</span></div>
             </div>
+            <x-ticket-stock />
         </section>
 
         <section class="form-card" aria-labelledby="payment-title">

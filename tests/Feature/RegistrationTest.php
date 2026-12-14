@@ -292,4 +292,34 @@ class RegistrationTest extends TestCase
             ->assertSee('public-key')
             ->assertDontSee('secret-key');
     }
+
+    public function test_live_monitor_shows_realtime_ticket_stock_and_event_log(): void
+    {
+        $this->configureSupabase();
+
+        $this->get(route('live'))
+            ->assertOk()
+            ->assertSee('Sisa tiket hari ini')
+            ->assertSee('Log event Supabase Realtime')
+            ->assertSee('public-key')
+            ->assertDontSee('secret-key');
+    }
+
+    public function test_live_monitor_explains_when_supabase_is_not_configured(): void
+    {
+        $this->get(route('live'))
+            ->assertOk()
+            ->assertSee('Supabase belum dikonfigurasi di server ini.')
+            ->assertDontSee('Sisa tiket hari ini');
+    }
+
+    public function test_payment_page_shows_realtime_ticket_stock_when_supabase_is_configured(): void
+    {
+        $this->configureSupabase();
+        $registration = Registration::factory()->create();
+
+        $this->get(URL::signedRoute('registrations.payment.show', $registration))
+            ->assertOk()
+            ->assertSee('Sisa tiket hari ini');
+    }
 }

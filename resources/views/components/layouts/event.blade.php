@@ -72,9 +72,16 @@
         .stock-row.flash .stock-bar span { animation:flash 1.2s; }
         .feed-title { margin:20px 0 8px; font-weight:bold; }
         .feed { margin:0; padding:0; list-style:none; color:var(--muted); } .feed li { padding:6px 0; border-bottom:1px dashed var(--line); } .feed li:first-child:not(.feed-empty) { color:var(--ink); }
+        .stock.wide { max-width:none; margin-top:0; border-top:0; padding-top:0; }
+        .event-log { max-height:220px; overflow:auto; margin:0; padding:10px 12px; list-style:none; color:#d8f36b; background:var(--ink); font:12px/1.6 'Courier New', monospace; }
+        .event-log li { word-break:break-all; }
+        .live-link { display:inline-block; margin-top:14px; color:var(--green); font:700 12px Arial, sans-serif; letter-spacing:.04em; }
+        .toast { position:fixed; right:24px; bottom:24px; z-index:10; max-width:320px; padding:14px 18px; color:#fff; background:var(--green); box-shadow:6px 6px 0 var(--lime); font:700 13px/1.4 Arial, sans-serif; animation:toast-in .3s ease; }
+        .toast[hidden] { display:none; }
+        @keyframes toast-in { from { opacity:0; transform:translateY(12px); } }
         @keyframes pulse { 50% { opacity:.3; } }
         @keyframes flash { 0%, 60% { background:var(--orange); } }
-        @media (prefers-reduced-motion: reduce) { .live.on:before, .stock-row.flash .stock-bar span { animation:none; } .stock-bar span { transition:none; } }
+        @media (prefers-reduced-motion: reduce) { .live.on:before, .stock-row.flash .stock-bar span, .toast { animation:none; } .stock-bar span { transition:none; } }
         .simulation { margin:16px 0 22px; color:var(--muted); font:12px/1.5 Arial, sans-serif; text-align:center; }
     </style>
 </head>
