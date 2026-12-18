@@ -62,7 +62,7 @@
 
 [![Halaman utama Midnight Echoes][product-screenshot]](https://keaneticket.fsd.my.id)
 
-**Midnight Echoes** adalah website penjualan tiket untuk konser fiktif *Midnight Echoes* di Jiexpo Kemayoran, Jakarta. Project ini dibuat sebagai tugas individu mata kuliah **Cloud Computing** (Semester 5, Universitas Ciputra), dengan tugas lanjutan *"Continue your individual website, add Supabase Authentication and Realtime Database"*.
+**Midnight Echoes** adalah website penjualan tiket untuk konser fiktif *Midnight Echoes* di Jiexpo Kemayoran, Jakarta.
 
 Pengunjung membuat akun, membeli tiket Regular, Premium, atau VIP, membayar (simulasi), lalu menerima e-ticket lewat email. Kuota tiket dihitung per hari. Setiap pembelian dicatat di Supabase, dan semua halaman yang sedang terbuka langsung memperbarui sisa tiket tanpa refresh.
 
