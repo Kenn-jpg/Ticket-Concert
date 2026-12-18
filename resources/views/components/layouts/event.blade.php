@@ -13,7 +13,9 @@
         .page { min-height:100vh; padding:28px 6vw 64px; background:radial-gradient(circle at 88% 4%, #e4edc8 0, transparent 28%), var(--paper); }
         .topbar, .layout, .footer { width:min(1180px, 100%); margin:0 auto; }
         .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:66px; font:13px Arial, sans-serif; letter-spacing:.12em; text-transform:uppercase; }
-        .brand { font-weight:bold; } .status { color:var(--green); }
+        .brand { font-weight:bold; }
+        .status { display:inline-flex; align-items:center; gap:8px; margin-right:8px; border:1px solid #c9d8b4; border-radius:999px; padding:7px 12px; color:var(--green); background:#eef3e0; font-size:11px; letter-spacing:.1em; }
+        .status:before { width:7px; height:7px; border-radius:50%; background:var(--green); content:''; }
         .layout { display:grid; grid-template-columns:minmax(260px,.8fr) minmax(420px,1.2fr); gap:clamp(34px,8vw,110px); align-items:start; }
         .intro { padding-top:12px; }
         .eyebrow { display:inline-flex; align-items:center; gap:8px; margin-bottom:22px; color:var(--orange); font:700 12px/1.2 Arial, sans-serif; letter-spacing:.16em; text-transform:uppercase; }
@@ -86,10 +88,17 @@
         .nav a { color:var(--ink); text-decoration:none; } .nav a:hover, .nav a.active { color:var(--green); text-decoration:underline; text-underline-offset:5px; }
         .nav form { margin:0; }
         .nav-user { max-width:180px; overflow:hidden; color:var(--muted); text-overflow:ellipsis; white-space:nowrap; }
-        .nav .nav-cta { padding:9px 14px; border:1px solid var(--ink); } .nav .nav-cta:hover { border-color:var(--lime); background:var(--lime); color:var(--ink); text-decoration:none; }
+        .nav .nav-cta { padding:10px 18px; border:1px solid var(--green); color:#fff; background:var(--green); font-weight:bold; } .nav .nav-cta:hover, .nav .nav-cta.active { border-color:var(--lime); background:var(--lime); color:var(--ink); text-decoration:none; }
         .nav-button { width:auto; min-height:0; padding:0; color:var(--ink); background:none; font:inherit; letter-spacing:inherit; text-transform:inherit; }
         .nav-button:hover:not(:disabled) { color:var(--orange); background:none; transform:none; }
         .flash { width:min(1180px, 100%); margin:-40px auto 34px; border-left:3px solid var(--green); padding:12px 16px; color:var(--green); background:#e6f2c4; font:13px/1.5 Arial, sans-serif; }
+        .auth-layout { width:min(480px, 100%); margin:0 auto; }
+        .auth-layout .form-heading { margin-bottom:10px; }
+        .password-rules { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; color:var(--muted); font:12px/1.5 Arial, sans-serif; list-style:none; }
+        .password-rules li:before { display:inline-block; width:14px; content:'○'; }
+        .password-rules li.met { color:var(--green); } .password-rules li.met:before { content:'✓'; font-weight:bold; }
+        .field-hint.ok { color:var(--green); } .field-hint.bad { color:var(--orange); }
+        input[aria-invalid="true"] { border-color:var(--orange); }
         .notice.is-error { border-color:var(--orange); color:var(--orange); background:#fbeee7; }
         .auth-switch { margin:22px 0 0; color:var(--muted); font:13px Arial, sans-serif; text-align:center; } .auth-switch a { color:var(--green); font-weight:bold; }
         .field-hint { color:var(--muted); font:12px/1.5 Arial, sans-serif; }
@@ -115,7 +124,9 @@
         <header class="topbar">
             <a class="brand" href="{{ route('home') }}">ME / 26</a>
             <nav class="nav" aria-label="Navigasi akun">
-                <span class="status">{{ $status }}</span>
+                @if ($status)
+                    <span class="status">{{ $status }}</span>
+                @endif
                 @auth
                     <a href="{{ route('my-tickets') }}" @class(['active' => request()->routeIs('my-tickets')])>Tiket saya</a>
                     <span class="nav-user" title="{{ auth()->user()->email }}">{{ auth()->user()->name }}</span>
@@ -125,7 +136,7 @@
                     </form>
                 @else
                     <a href="{{ route('login') }}" @class(['active' => request()->routeIs('login')])>Masuk</a>
-                    <a class="nav-cta" href="{{ route('register') }}">Daftar</a>
+                    <a @class(['nav-cta', 'active' => request()->routeIs('register')]) href="{{ route('register') }}">Daftar</a>
                 @endauth
             </nav>
         </header>

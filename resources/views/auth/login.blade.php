@@ -1,18 +1,8 @@
-<x-layouts.event title="Masuk" status="Akun Midnight Echoes">
-    <main class="layout">
-        <section class="intro" aria-labelledby="login-title">
-            <div class="eyebrow">Selamat datang kembali</div>
-            <h1 id="login-title">Masuk<br>dulu</h1>
-            <p class="lead">Masuk untuk mengamankan tiket dan melihat semua pesananmu di satu tempat.</p>
-            <div class="event-meta">
-                <div><span>Login aman</span><span>Supabase Auth</span></div>
-                <div><span>E-ticket</span><span>Dikirim ke email akun</span></div>
-                <div><span>Riwayat</span><span>Semua pesanan di Tiket saya</span></div>
-            </div>
-        </section>
-
+<x-layouts.event title="Masuk" status="">
+    <main class="auth-layout">
         <section class="form-card" aria-labelledby="form-title">
-            <div class="form-heading"><h2 id="form-title">Masuk ke akun</h2><span class="step">Akun</span></div>
+            <div class="form-heading"><h2 id="form-title">Masuk</h2></div>
+            <p class="card-lead">Masuk untuk membeli tiket dan melihat pesananmu.</p>
 
             @if (request()->boolean('confirmed'))
                 <div class="notice" id="confirmed-notice" role="status">Email kamu sudah dikonfirmasi. Silakan masuk dengan akunmu.</div>

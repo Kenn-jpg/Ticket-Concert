@@ -1,4 +1,4 @@
-<x-layouts.event title="Tiket saya" status="Akun Midnight Echoes">
+<x-layouts.event title="Tiket saya" status="">
     <main class="layout">
         <section class="intro" aria-labelledby="tickets-title">
             <div class="eyebrow">Akun kamu</div>
