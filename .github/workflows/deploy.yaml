@@ -3,6 +3,7 @@ name: Laravel 13 CI/CD Deployment
 on:
   push:
     branches: [ "main" ] # Triggers only when code is pushed to your main production branch
+  workflow_dispatch: # Run manually from the Actions tab, e.g. after editing the server .env
 
 jobs:
   laravel-tests:
