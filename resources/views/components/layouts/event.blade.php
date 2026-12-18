@@ -98,6 +98,8 @@
         .flash-close { flex:none; width:28px; min-height:28px; margin:-3px -3px 0 0; padding:0; color:var(--green); background:none; font:20px/1 Arial, sans-serif; }
         .flash-close:hover:not(:disabled) { color:var(--ink); background:rgba(31,91,71,.12); transform:none; }
         .confirm-dialog { width:min(420px, calc(100% - 32px)); border:1px solid var(--line); padding:32px; color:var(--ink); background:var(--card); box-shadow:14px 14px 0 var(--lime); }
+        html { scrollbar-gutter:stable; }
+        html:has(dialog[open]) { overflow:hidden; } /* any open pop-up freezes the page behind it */
         .confirm-dialog::backdrop { background:rgba(23,33,27,.45); }
         .confirm-dialog h2 { margin-bottom:10px; }
         .confirm-dialog p { margin:0 0 26px; color:var(--muted); font:15px/1.6 Arial, sans-serif; }
@@ -184,11 +186,6 @@
             logoutForm.addEventListener('submit', (event) => { event.preventDefault(); logoutDialog.showModal(); });
             logoutDialog.querySelector('[data-cancel]').addEventListener('click', () => logoutDialog.close());
             logoutDialog.querySelector('[data-confirm]').addEventListener('click', () => logoutForm.submit());
-            logoutDialog.addEventListener('click', (event) => {
-                const box = logoutDialog.getBoundingClientRect();
-                const clickedBackdrop = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-                if (clickedBackdrop) { logoutDialog.close(); }
-            });
         }
 
         const flashMessage = document.getElementById('flash-message');
