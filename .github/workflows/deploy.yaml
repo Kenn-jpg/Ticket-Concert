@@ -77,6 +77,10 @@ jobs:
     name: Deploy to Live Hosting
     needs: laravel-tests # Ensures deployment only happens if tests pass successfully
     runs-on: ubuntu-latest
+    # Two quick pushes must not deploy at the same time: they would overwrite and delete the same vendor.tar.gz on the server.
+    concurrency:
+      group: deploy-live-hosting
+      cancel-in-progress: false
 
     steps:
     - name: Checkout Code
