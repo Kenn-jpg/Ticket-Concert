@@ -197,7 +197,7 @@
                 setTimeout(() => flashMessage.remove(), 450);
             };
             requestAnimationFrame(() => requestAnimationFrame(() => flashMessage.classList.add('is-visible')));
-            const autoHide = setTimeout(hideFlashMessage, 6000);
+            const autoHide = setTimeout(hideFlashMessage, 4000);
             flashMessage.querySelector('.flash-close').addEventListener('click', () => { clearTimeout(autoHide); hideFlashMessage(); });
         }
     </script>
