@@ -83,7 +83,7 @@
         @keyframes toast-in { from { opacity:0; transform:translateY(12px); } }
         @keyframes pulse { 50% { opacity:.3; } }
         @keyframes flash { 0%, 60% { background:var(--orange); } }
-        @media (prefers-reduced-motion: reduce) { .live.on:before, .stock-row.flash .stock-bar span, .toast, .flash-message { animation:none; transition:none; } .stock-bar span { transition:none; } }
+        @media (prefers-reduced-motion: reduce) { .live.on:before, .stock-row.flash .stock-bar span, .toast { animation:none; transition:none; } .stock-bar span { transition:none; } }
         .nav { display:flex; align-items:center; gap:22px; }
         .nav a { color:var(--ink); text-decoration:none; } .nav a:hover, .nav a.active { color:var(--green); text-decoration:underline; text-underline-offset:5px; }
         .nav form { margin:0; }
@@ -92,8 +92,11 @@
         .nav-logout { display:inline-flex; align-items:center; gap:7px; width:auto; min-height:0; border:1px solid var(--ink); padding:8px 14px; color:var(--ink); background:transparent; font:bold 12px Arial, sans-serif; letter-spacing:.1em; text-transform:uppercase; }
         .nav-logout:hover:not(:disabled) { border-color:var(--orange); color:#fff; background:var(--orange); transform:none; }
         .nav .nav-cta { padding:10px 18px; border:1px solid var(--green); color:#fff; background:var(--green); font-weight:bold; } .nav .nav-cta:hover, .nav .nav-cta.active { border-color:var(--lime); background:var(--lime); color:var(--ink); text-decoration:none; }
-        .flash-message { position:fixed; top:92px; left:50%; z-index:30; display:flex; align-items:flex-start; gap:14px; width:min(560px, calc(100% - 32px)); border-left:3px solid var(--green); padding:14px 14px 14px 18px; color:var(--green); background:#e6f2c4; box-shadow:0 12px 30px rgba(23,33,27,.16); font:14px/1.5 Arial, sans-serif; transform:translateX(-50%); animation:flash-in .3s ease-out; transition:opacity .3s, transform .3s; }
-        .flash-message.is-hiding { opacity:0; transform:translate(-50%, -12px); }
+        .flash-message { position:fixed; top:92px; left:50%; z-index:30; display:flex; align-items:flex-start; gap:14px; width:min(560px, calc(100% - 32px)); border-left:3px solid var(--green); padding:14px 14px 14px 18px; color:var(--green); background:#e6f2c4; box-shadow:0 12px 30px rgba(23,33,27,.16); font:14px/1.5 Arial, sans-serif; opacity:0; transform:translate(-50%, calc(-100% - 120px)) scale(.96); }
+        /* Notification-centre style: drops in from the top with a small spring, slides back up when it leaves. */
+        .flash-message.is-visible { opacity:1; transform:translate(-50%, 0) scale(1); transition:transform .65s cubic-bezier(.3, 1.35, .45, 1), opacity .25s ease-out; }
+        .flash-message.is-hiding { opacity:0; transform:translate(-50%, calc(-100% - 120px)) scale(.96); transition:transform .4s cubic-bezier(.4, 0, 1, 1), opacity .25s ease-in .15s; }
+        @media (prefers-reduced-motion: reduce) { .flash-message.is-visible, .flash-message.is-hiding { transition:none; } }
         .flash-message p { display:-webkit-box; flex:1; margin:0; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; } /* a notification never grows past two lines */
         .flash-close { flex:none; width:28px; min-height:28px; margin:-3px -3px 0 0; padding:0; color:var(--green); background:none; font:20px/1 Arial, sans-serif; }
         .flash-close:hover:not(:disabled) { color:var(--ink); background:rgba(31,91,71,.12); transform:none; }
@@ -105,7 +108,6 @@
         .confirm-dialog p { margin:0 0 26px; color:var(--muted); font:15px/1.6 Arial, sans-serif; }
         .confirm-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
         .confirm-actions .danger { background:var(--orange); } .confirm-actions .danger:hover:not(:disabled) { background:#cf5631; }
-        @keyframes flash-in { from { opacity:0; transform:translate(-50%, -12px); } }
         .auth-layout { width:min(480px, 100%); margin:0 auto; }
         .auth-layout .form-heading { margin-bottom:10px; }
         .password-rules { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; color:var(--muted); font:12px/1.5 Arial, sans-serif; list-style:none; }
@@ -127,7 +129,7 @@
         .ticket-item-bottom { color:var(--muted); font-size:13px; } .ticket-item-bottom strong { color:var(--green); }
         @media (max-width: 860px) {
             .layout { grid-template-columns:1fr; }
-            .flash-message { top:auto; bottom:16px; }
+            .flash-message { top:12px; }
             .topbar { flex-wrap:wrap; gap:14px; margin-bottom:40px; } .nav { flex-wrap:wrap; gap:14px; } .nav .status { display:none; }
         }
         .simulation { margin:16px 0 22px; color:var(--muted); font:12px/1.5 Arial, sans-serif; text-align:center; }
@@ -191,9 +193,10 @@
         const flashMessage = document.getElementById('flash-message');
         if (flashMessage) {
             const hideFlashMessage = () => {
-                flashMessage.classList.add('is-hiding');
-                setTimeout(() => flashMessage.remove(), 300);
+                flashMessage.classList.replace('is-visible', 'is-hiding');
+                setTimeout(() => flashMessage.remove(), 450);
             };
+            requestAnimationFrame(() => requestAnimationFrame(() => flashMessage.classList.add('is-visible')));
             const autoHide = setTimeout(hideFlashMessage, 6000);
             flashMessage.querySelector('.flash-close').addEventListener('click', () => { clearTimeout(autoHide); hideFlashMessage(); });
         }
