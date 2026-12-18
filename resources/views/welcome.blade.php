@@ -12,6 +12,7 @@
             <x-ticket-stock />
             <a class="live-link" href="{{ route('live') }}">Buka monitor realtime</a>
         </section>
+        @auth
         <section class="form-card" aria-labelledby="form-title">
             <div class="form-heading"><h2 id="form-title">Amankan tiketmu</h2><span class="step">01 / 02</span></div>
             <form id="ticket-form" method="POST" action="{{ route('registrations.store') }}">
@@ -20,8 +21,8 @@
                     <div class="errors" role="alert">Periksa kembali data yang kamu isi.</div>
                 @endif
                 <div class="form-grid">
-                    <div class="field full"><label for="name">Nama lengkap</label><input id="name" name="name" type="text" value="{{ old('name') }}" placeholder="Nama sesuai identitas" required>@error('name')<span class="error">{{ $message }}</span>@enderror</div>
-                    <div class="field"><label for="email">Alamat email</label><input id="email" name="email" type="email" value="{{ old('email') }}" placeholder="kamu@email.com" required>@error('email')<span class="error">{{ $message }}</span>@enderror</div>
+                    <div class="field full"><label for="name">Nama lengkap</label><input id="name" name="name" type="text" value="{{ old('name', auth()->user()->name) }}" placeholder="Nama sesuai identitas" required>@error('name')<span class="error">{{ $message }}</span>@enderror</div>
+                    <div class="field"><label for="email">Alamat email</label><input id="email" type="email" value="{{ auth()->user()->email }}" readonly aria-describedby="email-hint"><span class="field-hint" id="email-hint">E-ticket dikirim ke email akunmu.</span></div>
                     <div class="field"><label for="phone">Nomor WhatsApp</label><input id="phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" required>@error('phone')<span class="error">{{ $message }}</span>@enderror</div>
                     <div class="field"><label for="ticket">Jenis tiket</label><select id="ticket" name="ticket" required><option value="regular" data-price="350000" @selected(old('ticket') === 'regular')>Regular - Rp350.000</option><option value="premium" data-price="750000" @selected(old('ticket') === 'premium')>Premium - Rp750.000</option><option value="vip" data-price="1500000" @selected(old('ticket') === 'vip')>VIP - Rp1.500.000</option></select>@error('ticket')<span class="error">{{ $message }}</span>@enderror</div>
                     <div class="field"><label for="quantity">Jumlah tiket</label><input id="quantity" name="quantity" type="number" min="1" max="6" value="{{ old('quantity', 1) }}" required>@error('quantity')<span class="error">{{ $message }}</span>@enderror</div>
@@ -33,9 +34,25 @@
                 <button type="submit" id="submit-button" @disabled(! old('agreement'))>Lanjut ke pembayaran</button>
             </form>
         </section>
+        @else
+        <section class="form-card" aria-labelledby="form-title">
+            <div class="form-heading"><h2 id="form-title">Amankan tiketmu</h2><span class="step">01 / 02</span></div>
+            <p class="card-lead">Masuk atau buat akun dulu untuk membeli tiket. E-ticket dikirim ke email akunmu, dan semua pesanan tersimpan di <strong>Tiket saya</strong>.</p>
+            <div class="order-lines">
+                @foreach (App\Models\Registration::TICKET_PRICES as $type => $price)
+                    <div><span>{{ App\Models\Registration::TICKET_LABELS[$type] }}</span><span>Rp{{ number_format($price, 0, ',', '.') }}</span></div>
+                @endforeach
+            </div>
+            <div class="button-row">
+                <a class="button" href="{{ route('login') }}">Masuk untuk membeli</a>
+                <a class="button secondary" href="{{ route('register') }}">Buat akun baru</a>
+            </div>
+        </section>
+        @endauth
     </main>
 
     <x-slot:scripts>
+        @auth
         <script>
             const ticket = document.getElementById('ticket');
             const quantity = document.getElementById('quantity');
@@ -75,5 +92,6 @@
             window.addEventListener('ticket-stock', (event) => applyRemaining(event.detail));
             ticket.addEventListener('change', () => window.ticketStockRemaining && applyRemaining(window.ticketStockRemaining));
         </script>
+        @endauth
     </x-slot:scripts>
 </x-layouts.event>

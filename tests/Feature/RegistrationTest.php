@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\RegistrationEmail;
 use App\Models\Registration;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -45,7 +46,7 @@ class RegistrationTest extends TestCase
     {
         return array_merge([
             'name' => 'Budi Santoso',
-            'email' => 'budi@example.com',
+            'email' => 'penyusup@example.com',
             'phone' => '081234567890',
             'ticket' => 'premium',
             'quantity' => 2,
@@ -54,9 +55,19 @@ class RegistrationTest extends TestCase
         ], $overrides);
     }
 
+    public function test_registration_requires_a_signed_in_user(): void
+    {
+        $this->post(route('registrations.store'), $this->validPayload())
+            ->assertRedirect(route('login'));
+
+        $this->assertDatabaseCount('registrations', 0);
+    }
+
     public function test_registration_is_stored_as_pending_and_redirects_to_payment_page(): void
     {
-        $response = $this->post(route('registrations.store'), $this->validPayload([
+        $user = User::factory()->create(['email' => 'budi@example.com']);
+
+        $response = $this->actingAs($user)->post(route('registrations.store'), $this->validPayload([
             'total_price' => 1,
         ]));
 
@@ -64,6 +75,7 @@ class RegistrationTest extends TestCase
 
         $response->assertRedirect(URL::signedRoute('registrations.payment.show', $registration));
         $this->assertDatabaseHas('registrations', [
+            'user_id' => $user->id,
             'name' => 'Budi Santoso',
             'email' => 'budi@example.com',
             'phone' => '081234567890',
@@ -79,8 +91,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_requires_valid_input(): void
     {
-        $response = $this->post(route('registrations.store'), $this->validPayload([
-            'email' => 'bukan-email',
+        $response = $this->actingAs(User::factory()->create())->post(route('registrations.store'), $this->validPayload([
             'phone' => '12345',
             'ticket' => 'backstage',
             'quantity' => Registration::MAX_QUANTITY + 1,
@@ -88,7 +99,7 @@ class RegistrationTest extends TestCase
             'agreement' => null,
         ]));
 
-        $response->assertSessionHasErrors(['email', 'phone', 'ticket', 'quantity', 'payment', 'agreement']);
+        $response->assertSessionHasErrors(['phone', 'ticket', 'quantity', 'payment', 'agreement']);
         $this->assertDatabaseCount('registrations', 0);
         Mail::assertNothingSent();
     }
@@ -240,7 +251,8 @@ class RegistrationTest extends TestCase
             ]),
         ]);
 
-        $this->post(route('registrations.store'), $this->validPayload(['ticket' => 'vip', 'quantity' => 2]))
+        $this->actingAs(User::factory()->create())
+            ->post(route('registrations.store'), $this->validPayload(['ticket' => 'vip', 'quantity' => 2]))
             ->assertSessionHasErrors(['quantity' => 'Sisa tiket VIP hari ini tinggal 1.']);
 
         $this->assertDatabaseCount('registrations', 0);

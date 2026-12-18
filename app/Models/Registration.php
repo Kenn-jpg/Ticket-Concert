@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
-#[Fillable(['name', 'email', 'phone', 'ticket_type', 'quantity', 'payment_method', 'total_price'])]
+#[Fillable(['user_id', 'name', 'email', 'phone', 'ticket_type', 'quantity', 'payment_method', 'total_price'])]
 class Registration extends Model
 {
     /** @use HasFactory<RegistrationFactory> */
@@ -156,6 +157,16 @@ class Registration extends Model
             'total_price' => 'integer',
             'paid_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the user who made the registration.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

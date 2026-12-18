@@ -11,15 +11,17 @@ class RegistrationController extends Controller
 {
     /**
      * Store a new ticket registration and continue to its payment page.
+     *
+     * The e-ticket is sent to the email of the signed in Supabase account.
      */
     public function store(StoreRegistrationRequest $request): RedirectResponse
     {
         $ticketType = $request->validated('ticket');
         $quantity = (int) $request->validated('quantity');
 
-        $registration = Registration::create([
+        $registration = $request->user()->registrations()->create([
             'name' => $request->validated('name'),
-            'email' => $request->validated('email'),
+            'email' => $request->user()->email,
             'phone' => $request->validated('phone'),
             'ticket_type' => $ticketType,
             'quantity' => $quantity,

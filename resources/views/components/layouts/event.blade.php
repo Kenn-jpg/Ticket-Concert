@@ -82,12 +82,56 @@
         @keyframes pulse { 50% { opacity:.3; } }
         @keyframes flash { 0%, 60% { background:var(--orange); } }
         @media (prefers-reduced-motion: reduce) { .live.on:before, .stock-row.flash .stock-bar span, .toast { animation:none; } .stock-bar span { transition:none; } }
+        .nav { display:flex; align-items:center; gap:22px; }
+        .nav a { color:var(--ink); text-decoration:none; } .nav a:hover, .nav a.active { color:var(--green); text-decoration:underline; text-underline-offset:5px; }
+        .nav form { margin:0; }
+        .nav-user { max-width:180px; overflow:hidden; color:var(--muted); text-overflow:ellipsis; white-space:nowrap; }
+        .nav .nav-cta { padding:9px 14px; border:1px solid var(--ink); } .nav .nav-cta:hover { border-color:var(--lime); background:var(--lime); color:var(--ink); text-decoration:none; }
+        .nav-button { width:auto; min-height:0; padding:0; color:var(--ink); background:none; font:inherit; letter-spacing:inherit; text-transform:inherit; }
+        .nav-button:hover:not(:disabled) { color:var(--orange); background:none; transform:none; }
+        .flash { width:min(1180px, 100%); margin:-40px auto 34px; border-left:3px solid var(--green); padding:12px 16px; color:var(--green); background:#e6f2c4; font:13px/1.5 Arial, sans-serif; }
+        .notice.is-error { border-color:var(--orange); color:var(--orange); background:#fbeee7; }
+        .auth-switch { margin:22px 0 0; color:var(--muted); font:13px Arial, sans-serif; text-align:center; } .auth-switch a { color:var(--green); font-weight:bold; }
+        .field-hint { color:var(--muted); font:12px/1.5 Arial, sans-serif; }
+        input[readonly] { color:var(--muted); background:#f3f1ea; }
+        .button-row { display:grid; gap:10px; margin-top:26px; }
+        .card-lead { margin:0 0 26px; color:var(--muted); font:15px/1.65 Arial, sans-serif; }
+        .ticket-list { display:grid; gap:14px; margin:0; padding:0; list-style:none; }
+        .ticket-item { display:grid; gap:10px; border:1px solid var(--line); padding:18px 20px; color:inherit; background:#fff; text-decoration:none; font:14px/1.5 Arial, sans-serif; transition:border-color .2s, transform .2s; }
+        .ticket-item:hover { border-color:var(--green); transform:translateY(-2px); }
+        .ticket-item-top, .ticket-item-bottom { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+        .ticket-code { font:600 16px 'Courier New', monospace; letter-spacing:.04em; }
+        .ticket-item-bottom { color:var(--muted); font-size:13px; } .ticket-item-bottom strong { color:var(--green); }
+        @media (max-width: 860px) {
+            .layout { grid-template-columns:1fr; }
+            .topbar { flex-wrap:wrap; gap:14px; margin-bottom:40px; } .nav { flex-wrap:wrap; gap:14px; } .nav .status { display:none; }
+            .flash { margin-top:-16px; }
+        }
         .simulation { margin:16px 0 22px; color:var(--muted); font:12px/1.5 Arial, sans-serif; text-align:center; }
     </style>
 </head>
 <body>
     <div class="page">
-        <header class="topbar"><a class="brand" href="{{ route('home') }}">ME / 26</a><div class="status">{{ $status }}</div></header>
+        <header class="topbar">
+            <a class="brand" href="{{ route('home') }}">ME / 26</a>
+            <nav class="nav" aria-label="Navigasi akun">
+                <span class="status">{{ $status }}</span>
+                @auth
+                    <a href="{{ route('my-tickets') }}" @class(['active' => request()->routeIs('my-tickets')])>Tiket saya</a>
+                    <span class="nav-user" title="{{ auth()->user()->email }}">{{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="nav-button">Keluar</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" @class(['active' => request()->routeIs('login')])>Masuk</a>
+                    <a class="nav-cta" href="{{ route('register') }}">Daftar</a>
+                @endauth
+            </nav>
+        </header>
+        @if (session('status'))
+            <div class="flash" role="status">{{ session('status') }}</div>
+        @endif
         {{ $slot }}
         <footer class="footer">Midnight Echoes / Make the night count</footer>
     </div>

@@ -48,7 +48,11 @@
 
             @if ($registration->isPaid())
                 <div class="notice" role="status">Tunjukkan e-ticket di email beserta kode <strong>{{ $registration->code }}</strong> dan identitas yang sesuai saat menukarkan tiket di pintu masuk.</div>
-                <a class="button secondary" href="{{ route('home') }}">Kembali ke beranda</a>
+                @auth
+                    <a class="button secondary" href="{{ route('my-tickets') }}">Lihat tiket saya</a>
+                @else
+                    <a class="button secondary" href="{{ route('home') }}">Kembali ke beranda</a>
+                @endauth
             @else
                 <form class="method-switch" method="POST" action="{{ URL::signedRoute('registrations.payment-method.update', $registration) }}">
                     @csrf

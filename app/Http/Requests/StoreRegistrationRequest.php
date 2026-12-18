@@ -27,7 +27,6 @@ class StoreRegistrationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
             'ticket' => ['required', Rule::in(array_keys(Registration::TICKET_PRICES))],
             'quantity' => ['required', 'integer', 'min:1', 'max:'.Registration::MAX_QUANTITY],
