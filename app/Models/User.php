@@ -37,6 +37,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the first name, e.g. "Keane" for "Keane Juan Suryanto".
+     *
+     * @return Attribute<string, never>
+     */
+    protected function firstName(): Attribute
+    {
+        return Attribute::get(fn (): string => Str::before(trim($this->name), ' '));
+    }
+
+    /**
      * Get the first name followed by the initials of the other names, e.g. "Keane JS" for "Keane Juan Suryanto".
      *
      * @return Attribute<string, never>

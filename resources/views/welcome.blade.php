@@ -25,7 +25,7 @@
                     <div class="field"><label for="email">Alamat email</label><input id="email" type="email" value="{{ auth()->user()->email }}" readonly aria-describedby="email-hint"><span class="field-hint" id="email-hint">E-ticket dikirim ke email akunmu.</span></div>
                     <div class="field"><label for="phone">Nomor WhatsApp</label><input id="phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" required>@error('phone')<span class="error">{{ $message }}</span>@enderror</div>
                     <div class="field"><label for="ticket">Jenis tiket</label><select id="ticket" name="ticket" required><option value="regular" data-price="350000" @selected(old('ticket') === 'regular')>Regular - Rp350.000</option><option value="premium" data-price="750000" @selected(old('ticket') === 'premium')>Premium - Rp750.000</option><option value="vip" data-price="1500000" @selected(old('ticket') === 'vip')>VIP - Rp1.500.000</option></select>@error('ticket')<span class="error">{{ $message }}</span>@enderror</div>
-                    <div class="field"><label for="quantity">Jumlah tiket</label><input id="quantity" name="quantity" type="number" min="1" max="6" value="{{ old('quantity', 1) }}" required>@error('quantity')<span class="error">{{ $message }}</span>@enderror</div>
+                    <div class="field"><label for="quantity">Jumlah tiket</label><input id="quantity" name="quantity" type="number" min="1" max="{{ App\Models\Registration::MAX_QUANTITY }}" value="{{ old('quantity', 1) }}" aria-describedby="quantity-hint" required><span class="field-hint" id="quantity-hint" aria-live="polite">Maksimal {{ App\Models\Registration::MAX_QUANTITY }} tiket per pesanan.</span>@error('quantity')<span class="error">{{ $message }}</span>@enderror</div>
                     <div class="field full"><label for="payment">Metode pembayaran</label><select id="payment" name="payment" required><option value="qris" @selected(old('payment') === 'qris')>QRIS</option><option value="bank" @selected(old('payment') === 'bank')>Transfer bank</option><option value="ewallet" @selected(old('payment') === 'ewallet')>E-wallet</option></select>@error('payment')<span class="error">{{ $message }}</span>@enderror</div>
                 </div>
                 <div class="summary"><span>Total pembayaran</span><strong id="total">Rp350.000</strong></div>
@@ -65,9 +65,20 @@
                 const price = Number(ticket.selectedOptions[0].dataset.price);
                 total.textContent = formatRupiah(price * clampedQuantity());
             };
+            const quantityHint = document.getElementById('quantity-hint');
+            const MAX_QUANTITY = {{ App\Models\Registration::MAX_QUANTITY }};
+            const describeLimit = () => Number(quantity.max) < MAX_QUANTITY
+                ? `Sisa ${quantity.max} tiket ${ticket.selectedOptions[0].text.split(' - ')[0]} hari ini.`
+                : `Maksimal ${MAX_QUANTITY} tiket per pesanan.`;
+            const showLimit = (wasAdjusted) => {
+                quantityHint.textContent = wasAdjusted ? `Jumlah disesuaikan: ${describeLimit()}` : describeLimit();
+                quantityHint.classList.toggle('bad', wasAdjusted);
+            };
             // Only rewrite the field once the user leaves it, so typing "2" over "1" is not clamped to "12" -> 6 mid-typing.
             const normalizeQuantity = () => {
+                const wasAdjusted = quantity.value !== '' && Number(quantity.value) > Number(quantity.max);
                 quantity.value = clampedQuantity();
+                showLimit(wasAdjusted);
                 updateTotal();
             };
             ticket.addEventListener('change', updateTotal);
@@ -84,9 +95,11 @@
                     option.textContent = option.textContent.replace(/ \(Habis\)$/, '') + (count === 0 ? ' (Habis)' : '');
                 }
                 quantity.max = Math.max(Math.min({{ \App\Models\Registration::MAX_QUANTITY }}, remaining[ticket.value] ?? {{ \App\Models\Registration::MAX_QUANTITY }}), 1);
-                if (Number(quantity.value) > Number(quantity.max)) {
+                const wasAdjusted = Number(quantity.value) > Number(quantity.max);
+                if (wasAdjusted) {
                     quantity.value = quantity.max;
                 }
+                showLimit(wasAdjusted);
                 updateTotal();
             };
             window.addEventListener('ticket-stock', (event) => applyRemaining(event.detail));

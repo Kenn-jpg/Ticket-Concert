@@ -51,7 +51,7 @@ class SessionController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'))->with('status', "Halo, {$user->name}! Kamu sudah masuk.");
+        return redirect()->intended(route('home'))->with('status', "Halo, {$user->first_name}! Kamu sudah masuk.");
     }
 
     /**

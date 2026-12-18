@@ -78,6 +78,6 @@ class RegisteredUserController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home')->with('status', "Halo, {$user->name}! Layanan email sedang gangguan, jadi akunmu langsung aktif tanpa konfirmasi email.");
+        return redirect()->route('home')->with('status', "Halo, {$user->first_name}! Akunmu langsung aktif karena layanan email sedang gangguan.");
     }
 }

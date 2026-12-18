@@ -26,7 +26,7 @@ class ConfirmationEmailController extends Controller
 
             if (User::supabaseCouldNotSendEmail($response) && User::confirmInSupabase($validated['email'])) {
                 return redirect()->route('login')
-                    ->with('status', 'Layanan email sedang gangguan, jadi akunmu langsung kami aktifkan. Silakan masuk.')
+                    ->with('status', 'Layanan email sedang gangguan, jadi akunmu langsung aktif. Silakan masuk.')
                     ->withInput(['email' => $validated['email']]);
             }
         } catch (ConnectionException) {

@@ -53,8 +53,10 @@ class RegistrationPaymentController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return $redirect->with('status', 'Pembayaran berhasil, tapi e-ticket belum bisa dikirim ke email karena layanan email sedang gangguan. Tiketmu tetap sah: tunjukkan halaman ini atau buka Tiket saya.');
+            return $redirect->with('status', 'Pembayaran berhasil. E-ticket belum terkirim ke email, tapi tetap sah di halaman ini.');
         }
+
+        $registration->forceFill(['ticket_emailed_at' => now()])->save();
 
         return $redirect;
     }

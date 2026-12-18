@@ -151,6 +151,7 @@ class RegistrationTest extends TestCase
 
         $this->assertTrue($registration->isPaid());
         $this->assertNotNull($registration->paid_at);
+        $this->assertNotNull($registration->ticket_emailed_at);
         Mail::assertSent(RegistrationEmail::class, function (RegistrationEmail $mail) use ($registration): bool {
             return $mail->hasTo('budi@example.com')
                 && $mail->registration->is($registration);
@@ -165,9 +166,11 @@ class RegistrationTest extends TestCase
         $this->followingRedirects()
             ->post(URL::signedRoute('registrations.payment.store', $registration))
             ->assertOk()
-            ->assertSee('e-ticket belum bisa dikirim ke email');
+            ->assertSee('E-ticket belum terkirim ke email');
 
         $this->assertTrue($registration->refresh()->isPaid());
+        $this->assertNull($registration->ticket_emailed_at);
+        $this->get(URL::signedRoute('registrations.payment.show', $registration))->assertSee('Halaman ini adalah e-ticket kamu');
     }
 
     public function test_paying_twice_only_sends_one_e_ticket(): void

@@ -4,7 +4,11 @@
             @if ($registration->isPaid())
                 <div class="eyebrow">Pembayaran berhasil</div>
                 <h1 id="event-title">Sampai<br>jumpa!</h1>
-                <p class="lead">Terima kasih, {{ $registration->name }}. Pembayaranmu sudah kami terima dan e-ticket sudah dikirim ke <strong>{{ $registration->email }}</strong>. Belum masuk? Coba cek folder Spam.</p>
+                @if ($registration->ticket_emailed_at)
+                    <p class="lead">Terima kasih, {{ $registration->name }}. Pembayaranmu sudah kami terima dan e-ticket sudah dikirim ke <strong>{{ $registration->email }}</strong>. Belum masuk? Coba cek folder Spam.</p>
+                @else
+                    <p class="lead">Terima kasih, {{ $registration->name }}. Pembayaranmu sudah kami terima. Layanan email sedang gangguan, jadi e-ticket belum terkirim ke <strong>{{ $registration->email }}</strong>. Halaman ini adalah e-ticket kamu.</p>
+                @endif
             @else
                 <div class="eyebrow">Menunggu pembayaran</div>
                 <h1 id="event-title">Satu langkah lagi</h1>
@@ -47,7 +51,7 @@
             <div class="summary"><span>Total pembayaran</span><strong>{{ $registration->formatted_total_price }}</strong></div>
 
             @if ($registration->isPaid())
-                <div class="notice" role="status">Tunjukkan e-ticket di email beserta kode <strong>{{ $registration->code }}</strong> dan identitas yang sesuai saat menukarkan tiket di pintu masuk.</div>
+                <div class="notice" role="status">Tunjukkan {{ $registration->ticket_emailed_at ? 'e-ticket di email' : 'halaman ini' }} beserta kode <strong>{{ $registration->code }}</strong> dan identitas yang sesuai saat menukarkan tiket di pintu masuk.</div>
                 @auth
                     <a class="button secondary" href="{{ route('my-tickets') }}">Lihat tiket saya</a>
                 @else

@@ -94,7 +94,7 @@
         .nav .nav-cta { padding:10px 18px; border:1px solid var(--green); color:#fff; background:var(--green); font-weight:bold; } .nav .nav-cta:hover, .nav .nav-cta.active { border-color:var(--lime); background:var(--lime); color:var(--ink); text-decoration:none; }
         .flash-message { position:fixed; top:92px; left:50%; z-index:30; display:flex; align-items:flex-start; gap:14px; width:min(560px, calc(100% - 32px)); border-left:3px solid var(--green); padding:14px 14px 14px 18px; color:var(--green); background:#e6f2c4; box-shadow:0 12px 30px rgba(23,33,27,.16); font:14px/1.5 Arial, sans-serif; transform:translateX(-50%); animation:flash-in .3s ease-out; transition:opacity .3s, transform .3s; }
         .flash-message.is-hiding { opacity:0; transform:translate(-50%, -12px); }
-        .flash-message p { flex:1; margin:0; }
+        .flash-message p { display:-webkit-box; flex:1; margin:0; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; } /* a notification never grows past two lines */
         .flash-close { flex:none; width:28px; min-height:28px; margin:-3px -3px 0 0; padding:0; color:var(--green); background:none; font:20px/1 Arial, sans-serif; }
         .flash-close:hover:not(:disabled) { color:var(--ink); background:rgba(31,91,71,.12); transform:none; }
         .confirm-dialog { width:min(420px, calc(100% - 32px)); border:1px solid var(--line); padding:32px; color:var(--ink); background:var(--card); box-shadow:14px 14px 0 var(--lime); }
@@ -162,7 +162,7 @@
         </header>
         @if (session('status'))
             <div class="flash-message" id="flash-message" role="status">
-                <p>{{ session('status') }}</p>
+                <p title="{{ session('status') }}">{{ session('status') }}</p>
                 <button type="button" class="flash-close" aria-label="Tutup pemberitahuan">&times;</button>
             </div>
         @endif

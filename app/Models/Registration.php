@@ -156,6 +156,7 @@ class Registration extends Model
             'quantity' => 'integer',
             'total_price' => 'integer',
             'paid_at' => 'datetime',
+            'ticket_emailed_at' => 'datetime',
         ];
     }
 

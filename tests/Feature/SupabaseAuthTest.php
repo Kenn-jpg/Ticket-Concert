@@ -224,7 +224,7 @@ class SupabaseAuthTest extends TestCase
         $this->from(route('login'))
             ->post(route('confirmation.resend'), ['email' => 'budi@example.com'])
             ->assertRedirect(route('login'))
-            ->assertSessionHas('status', 'Layanan email sedang gangguan, jadi akunmu langsung kami aktifkan. Silakan masuk.');
+            ->assertSessionHas('status', 'Layanan email sedang gangguan, jadi akunmu langsung aktif. Silakan masuk.');
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT' && $request['email_confirm'] === true);
     }
