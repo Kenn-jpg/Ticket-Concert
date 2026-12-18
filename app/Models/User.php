@@ -6,6 +6,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -33,6 +34,21 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Get the first name followed by the initials of the other names, e.g. "Keane JS" for "Keane Juan Suryanto".
+     *
+     * @return Attribute<string, never>
+     */
+    protected function shortName(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $names = preg_split('/\s+/', trim($this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [''];
+            $initials = implode('', array_map(fn (string $name): string => Str::upper(Str::substr($name, 0, 1)), array_slice($names, 1)));
+
+            return trim($names[0].' '.$initials);
+        });
     }
 
     /**

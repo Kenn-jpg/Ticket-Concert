@@ -36,10 +36,11 @@ class SupabaseAuthTest extends TestCase
 
     public function test_signed_in_user_sees_purchase_form_with_account_email(): void
     {
-        $user = User::factory()->create(['name' => 'Budi Santoso', 'email' => 'budi@example.com']);
+        $user = User::factory()->create(['name' => 'Keane Juan Suryanto', 'email' => 'budi@example.com']);
 
         $this->actingAs($user)->get(route('home'))
             ->assertOk()
+            ->assertSee('Keane JS')
             ->assertSee('Lanjut ke pembayaran')
             ->assertSee('budi@example.com')
             ->assertSee('Keluar');
@@ -232,7 +233,8 @@ class SupabaseAuthTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->post(route('logout'))
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('home'))
+            ->assertSessionMissing('status');
 
         $this->assertGuest();
     }

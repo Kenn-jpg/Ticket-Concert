@@ -64,6 +64,6 @@ class SessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('status', 'Kamu sudah keluar.');
+        return redirect()->route('home');
     }
 }
