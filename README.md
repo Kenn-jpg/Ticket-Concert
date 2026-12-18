@@ -286,7 +286,6 @@ Repository: [https://github.com/Kenn-jpg/Ticket-Concert](https://github.com/Kenn
 * [Supabase Auth](https://supabase.com/docs/guides/auth) dan [Supabase Realtime](https://supabase.com/docs/guides/realtime)
 * [Purelymail](https://purelymail.com)
 * [Shields.io](https://shields.io)
-* Mata kuliah Cloud Computing, Universitas Ciputra
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
