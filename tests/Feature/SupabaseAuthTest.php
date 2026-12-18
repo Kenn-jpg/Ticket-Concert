@@ -22,6 +22,7 @@ class SupabaseAuthTest extends TestCase
         config([
             'services.supabase.url' => 'https://example.supabase.co',
             'services.supabase.key' => 'public-key',
+            'services.supabase.secret_key' => 'secret-key',
         ]);
     }
 
@@ -131,6 +132,50 @@ class SupabaseAuthTest extends TestCase
             && $request['data'] === ['full_name' => 'Budi Santoso']);
     }
 
+    public function test_user_is_signed_in_without_confirmation_when_the_email_cannot_be_sent(): void
+    {
+        Http::fake([
+            'example.supabase.co/auth/v1/signup*' => Http::response(['error_code' => 'unexpected_failure', 'msg' => 'Error sending confirmation email'], 500),
+            'example.supabase.co/auth/v1/admin/users' => Http::response([
+                'id' => '11111111-1111-1111-1111-111111111111',
+                'email' => 'budi@example.com',
+                'email_confirmed_at' => '2026-12-18T01:00:00Z',
+                'user_metadata' => ['full_name' => 'Budi Santoso'],
+            ]),
+        ]);
+
+        $this->post(route('register.store'), [
+            'name' => 'Budi Santoso',
+            'email' => 'budi@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])->assertRedirect(route('home'));
+
+        $this->assertAuthenticatedAs(User::sole());
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://example.supabase.co/auth/v1/admin/users'
+            && $request->hasHeader('apikey', 'secret-key')
+            && $request['email_confirm'] === true
+            && $request['password'] === 'rahasia123'
+            && $request['user_metadata'] === ['full_name' => 'Budi Santoso']);
+    }
+
+    public function test_sign_up_fails_when_neither_email_nor_fallback_works(): void
+    {
+        Http::fake([
+            'example.supabase.co/auth/v1/signup*' => Http::response(['error_code' => 'over_email_send_rate_limit'], 429),
+            'example.supabase.co/auth/v1/admin/users' => Http::response(['error_code' => 'email_exists'], 422),
+        ]);
+
+        $this->post(route('register.store'), [
+            'name' => 'Budi Santoso',
+            'email' => 'budi@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
     public function test_sign_up_validates_password_before_calling_supabase(): void
     {
         $this->post(route('register.store'), [
@@ -165,6 +210,22 @@ class SupabaseAuthTest extends TestCase
             ->assertSessionHas('status', 'Email konfirmasi sudah dikirim ulang ke budi@example.com.');
 
         Http::assertSent(fn (Request $request): bool => $request['type'] === 'signup' && $request['email'] === 'budi@example.com');
+    }
+
+    public function test_account_is_confirmed_directly_when_the_confirmation_email_cannot_be_resent(): void
+    {
+        Http::fake([
+            'example.supabase.co/auth/v1/resend*' => Http::response(['error_code' => 'unexpected_failure'], 500),
+            'example.supabase.co/auth/v1/admin/generate_link' => Http::response(['id' => 'abc-123', 'email' => 'budi@example.com']),
+            'example.supabase.co/auth/v1/admin/users/abc-123' => Http::response(['id' => 'abc-123']),
+        ]);
+
+        $this->from(route('login'))
+            ->post(route('confirmation.resend'), ['email' => 'budi@example.com'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('status', 'Layanan email sedang gangguan, jadi akunmu langsung kami aktifkan. Silakan masuk.');
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT' && $request['email_confirm'] === true);
     }
 
     public function test_user_can_sign_out(): void

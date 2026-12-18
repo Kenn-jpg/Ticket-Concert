@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -53,6 +54,55 @@ class User extends Authenticatable
             ->withHeaders(['apikey' => config('services.supabase.key')])
             ->acceptJson()
             ->timeout(10);
+    }
+
+    /**
+     * Get an HTTP client for the Supabase Auth admin API, authenticated with the secret key.
+     */
+    public static function supabaseAdmin(): PendingRequest
+    {
+        return Http::baseUrl(rtrim((string) config('services.supabase.url'), '/').'/auth/v1/admin')
+            ->withHeaders(['apikey' => config('services.supabase.secret_key')])
+            ->acceptJson()
+            ->timeout(10);
+    }
+
+    /**
+     * Determine whether a Supabase Auth call failed because its email could not be sent,
+     * e.g. the SMTP provider (Purelymail) is down or out of quota, or the send rate limit is hit.
+     */
+    public static function supabaseCouldNotSendEmail(Response $response): bool
+    {
+        return $response->serverError() || $response->json('error_code') === 'over_email_send_rate_limit';
+    }
+
+    /**
+     * Create an already confirmed Supabase user, used when the confirmation email cannot be sent.
+     *
+     * @return array<string, mixed>|null The Supabase user, or null when it could not be created.
+     */
+    public static function createConfirmedInSupabase(string $name, string $email, string $password): ?array
+    {
+        $response = self::supabaseAdmin()->post('users', [
+            'email' => $email,
+            'password' => $password,
+            'email_confirm' => true,
+            'user_metadata' => ['full_name' => $name],
+        ]);
+
+        return $response->successful() && is_string($response->json('id')) ? $response->json() : null;
+    }
+
+    /**
+     * Confirm the email of an existing Supabase user without sending an email.
+     */
+    public static function confirmInSupabase(string $email): bool
+    {
+        // generate_link only looks the user up and returns its id; it does not send an email.
+        $supabaseUserId = self::supabaseAdmin()->post('generate_link', ['type' => 'magiclink', 'email' => $email])->json('id');
+
+        return is_string($supabaseUserId)
+            && self::supabaseAdmin()->put("users/{$supabaseUserId}", ['email_confirm' => true])->successful();
     }
 
     /**

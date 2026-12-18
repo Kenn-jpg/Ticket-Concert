@@ -12,6 +12,8 @@ class ConfirmationEmailController extends Controller
 {
     /**
      * Send the Supabase sign up confirmation email again.
+     *
+     * When the email cannot be sent, the account is confirmed directly so the user can sign in.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -21,6 +23,12 @@ class ConfirmationEmailController extends Controller
             $response = User::supabaseAuth()
                 ->withQueryParameters(['redirect_to' => route('login', ['confirmed' => 1])])
                 ->post('resend', ['type' => 'signup', 'email' => $validated['email']]);
+
+            if (User::supabaseCouldNotSendEmail($response) && User::confirmInSupabase($validated['email'])) {
+                return redirect()->route('login')
+                    ->with('status', 'Layanan email sedang gangguan, jadi akunmu langsung kami aktifkan. Silakan masuk.')
+                    ->withInput(['email' => $validated['email']]);
+            }
         } catch (ConnectionException) {
             $response = null;
         }

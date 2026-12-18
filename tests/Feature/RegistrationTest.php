@@ -10,6 +10,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -154,6 +155,19 @@ class RegistrationTest extends TestCase
             return $mail->hasTo('budi@example.com')
                 && $mail->registration->is($registration);
         });
+    }
+
+    public function test_payment_still_succeeds_when_the_e_ticket_email_cannot_be_sent(): void
+    {
+        Mail::shouldReceive('send')->once()->andThrow(new TransportException('Purelymail is unavailable'));
+        $registration = Registration::factory()->create();
+
+        $this->followingRedirects()
+            ->post(URL::signedRoute('registrations.payment.store', $registration))
+            ->assertOk()
+            ->assertSee('e-ticket belum bisa dikirim ke email');
+
+        $this->assertTrue($registration->refresh()->isPaid());
     }
 
     public function test_paying_twice_only_sends_one_e_ticket(): void

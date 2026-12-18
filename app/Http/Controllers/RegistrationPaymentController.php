@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Mail\RegistrationEmail;
 use App\Models\Registration;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
+use Throwable;
 
 class RegistrationPaymentController extends Controller
 {
@@ -27,30 +27,35 @@ class RegistrationPaymentController extends Controller
      * Mark the registration as paid and send the e-ticket email.
      *
      * The e-ticket is only sent the first time a registration is paid. When the
-     * email cannot be sent, the payment is rolled back so the registrant can retry.
+     * email service is unavailable the payment still counts: the e-ticket stays
+     * available on the payment page and in "Tiket saya".
      */
     public function store(Registration $registration): RedirectResponse
     {
-        $wasMarkedAsPaid = DB::transaction(function () use ($registration): bool {
-            $wasMarkedAsPaid = Registration::query()
-                ->whereKey($registration->getKey())
-                ->where('status', Registration::STATUS_PENDING)
-                ->update([
-                    'status' => Registration::STATUS_PAID,
-                    'paid_at' => now(),
-                ]) === 1;
+        $wasMarkedAsPaid = Registration::query()
+            ->whereKey($registration->getKey())
+            ->where('status', Registration::STATUS_PENDING)
+            ->update([
+                'status' => Registration::STATUS_PAID,
+                'paid_at' => now(),
+            ]) === 1;
 
-            if ($wasMarkedAsPaid) {
-                Mail::send(new RegistrationEmail($registration->refresh()));
-            }
+        $redirect = redirect(URL::signedRoute('registrations.payment.show', $registration));
 
-            return $wasMarkedAsPaid;
-        });
-
-        if ($wasMarkedAsPaid) {
-            $registration->recordSaleInSupabase();
+        if (! $wasMarkedAsPaid) {
+            return $redirect;
         }
 
-        return redirect(URL::signedRoute('registrations.payment.show', $registration));
+        $registration->recordSaleInSupabase();
+
+        try {
+            Mail::send(new RegistrationEmail($registration->refresh()));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $redirect->with('status', 'Pembayaran berhasil, tapi e-ticket belum bisa dikirim ke email karena layanan email sedang gangguan. Tiketmu tetap sah: tunjukkan halaman ini atau buka Tiket saya.');
+        }
+
+        return $redirect;
     }
 }
